@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bill OCR Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            margin: 20px 0;
+        }
+        .result {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        input[type="file"] {
+            margin: 10px 0;
+        }
+        .loading {
+            display: none;
+            color: #007bff;
+        }
+    </style>
+</head>
+<body>
+    <h1>Bill OCR Test Interface</h1>
+    
+    <div class="container">
+        <h3>1. Test OCR Service Status</h3>
+        <button onclick="testOCRStatus()">Test OCR Service</button>
+        <div id="statusResult" class="result"></div>
+    </div>
+    
+    <div class="container">
+        <h3>2. Upload Bill Image for OCR</h3>
+        <input type="file" id="billImage" accept="image/*">
+        <button onclick="extractBillData()">Extract Bill Data</button>
+        <div class="loading" id="loading">Processing bill... Please wait.</div>
+        <div id="ocrResult" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+
+        async function testOCRStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/api/bill-ocr/test`);
+                const data = await response.json();
+                document.getElementById('statusResult').textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                document.getElementById('statusResult').textContent = `Error: ${error.message}`;
+            }
+        }
+
+        async function extractBillData() {
+            const fileInput = document.getElementById('billImage');
+            const loadingDiv = document.getElementById('loading');
+            const resultDiv = document.getElementById('ocrResult');
+            
+            if (!fileInput.files[0]) {
+                alert('Please select an image file');
+                return;
+            }
+
+            loadingDiv.style.display = 'block';
+            resultDiv.textContent = '';
+
+            try {
+                const formData = new FormData();
+                formData.append('file', fileInput.files[0]);
+
+                const response = await fetch(`${API_BASE}/api/bill-ocr/extract`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    resultDiv.textContent = JSON.stringify(data, null, 2);
+                } else {
+                    const errorText = await response.text();
+                    resultDiv.textContent = `Error ${response.status}: ${errorText}`;
+                }
+            } catch (error) {
+                resultDiv.textContent = `Network Error: ${error.message}`;
+            } finally {
+                loadingDiv.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

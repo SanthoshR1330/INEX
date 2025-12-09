@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test</title>
+</head>
+<body>
+    <h1>Backend API Test</h1>
+    <button onclick="testHealth()">Test Health Endpoint</button>
+    <button onclick="testRegistration()">Test Registration</button>
+    <button onclick="testLogin()">Test Login</button>
+    <div id="results"></div>
+
+    <script>
+        async function testHealth() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/health');
+                const data = await response.json();
+                document.getElementById('results').innerHTML = 
+                    `<p>Health Check: ${JSON.stringify(data)}</p>`;
+            } catch (error) {
+                document.getElementById('results').innerHTML = 
+                    `<p>Health Check Error: ${error}</p>`;
+            }
+        }
+
+        async function testRegistration() {
+            try {
+                const response = await fetch('http://127.0.0.1:8000/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: 'Test User',
+                        email: 'test@example.com',
+                        phone: '+1234567890',
+                        password: 'test123'
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('results').innerHTML += 
+                        `<p>Registration Success: ${JSON.stringify(data)}</p>`;
+                } else {
+                    const error = await response.text();
+                    document.getElementById('results').innerHTML += 
+                        `<p>Registration Error (${response.status}): ${error}</p>`;
+                }
+            } catch (error) {
+                document.getElementById('results').innerHTML += 
+                    `<p>Registration Fetch Error: ${error}</p>`;
+            }
+        }
+
+        async function testLogin() {
+            try {
+                // First register a test user
+                await fetch('http://127.0.0.1:8000/api/auth/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: 'Login Test User',
+                        email: 'logintest@example.com',
+                        phone: '+1234567890',
+                        password: 'test123'
+                    })
+                });
+
+                // Then try to login
+                const formData = new URLSearchParams();
+                formData.append('username', 'logintest@example.com');
+                formData.append('password', 'test123');
+
+                const response = await fetch('http://127.0.0.1:8000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('results').innerHTML += 
+                        `<p>Login Success: ${JSON.stringify(data)}</p>`;
+                } else {
+                    const error = await response.text();
+                    document.getElementById('results').innerHTML += 
+                        `<p>Login Error (${response.status}): ${error}</p>`;
+                }
+            } catch (error) {
+                document.getElementById('results').innerHTML += 
+                    `<p>Login Fetch Error: ${error}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
